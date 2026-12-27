@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroKey AI Demo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background: #0f0f11;
+      color: #f4f4f5;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 24px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #27272a;
+      background: #1e1e22;
+      color: #f4f4f5;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #facc15;
+    }
+
+    button {
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: none;
+      background: #facc15;
+      color: #0f0f11;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #fde047;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #response {
+      margin-top: 20px;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      color: #e4e4e7;
+    }
+  </style>
+
+  <script src="https://js.puter.com/v2/"></script>
+</head>
+
+<body>
+  <div class="container">
+    <h2>ZeroKey AI Demo</h2>
+
+    <div class="row">
+      <input id="prompt" type="text" placeholder="Ask anything..." />
+      <button id="askBtn">Ask</button>
+    </div>
+
+    <div id="response"></div>
+  </div>
+
+  <script>
+    const promptInput = document.getElementById('prompt');
+    const askBtn = document.getElementById('askBtn');
+    const responseBox = document.getElementById('response');
+
+    async function askAI() {
+      const prompt = promptInput.value.trim();
+      if (!prompt) return;
+
+      responseBox.textContent = 'Thinking...';
+      askBtn.disabled = true;
+
+      try {
+        const resp = await puter.ai.chat(prompt, {
+          model: 'gpt-6-luna',
+          stream: true,
+        });
+
+        responseBox.textContent = '';
+        for await (const part of resp) {
+          responseBox.textContent += part?.text || '';
+        }
+      } catch (err) {
+        responseBox.textContent = 'Error: ' + (err?.message || err);
+      } finally {
+        askBtn.disabled = false;
+      }
+    }
+
+    askBtn.addEventListener('click', askAI);
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') askAI();
+    });
+  </script>
+</body>
+
+</html>

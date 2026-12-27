@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroKey AI — ChatGPT Alternative With $0 API Keys</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23facc15'/%3E%3Cpath d='M17.5 5.5 8 17.5h7.5l-1 9 9.5-12h-7.5l1-9z' fill='%230f0f11'/%3E%3C/svg%3E" />
+
+  <!-- Typography: Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: '#0f0f11',
+            sidebar: '#17171a',
+            composer: '#1e1e22',
+            borderSubtle: '#27272a',
+            accent: '#facc15',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Marked.js CDN for Markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <!-- Puter.js v2 SDK (Zero Backend, $0 API Keys) -->
+  <script src="https://js.puter.com/v2/"></script>
+
+  <!-- App Logic -->
+  <script src="app.js" defer></script>
+
+  <style>
+    html,
+    body {
+      background-color: #0f0f11;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Sleek dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    /* Responsive sidebar behavior */
+    #sidebar {
+      width: 260px;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        margin-left 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (max-width: 767px) {
+      #sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 40;
+        transform: translateX(-100%);
+      }
+      #sidebar.sidebar-open {
+        transform: translateX(0);
+      }
+    }
+
+    @media (min-width: 768px) {
+      #sidebar.sidebar-collapsed {
+        margin-left: -260px;
+      }
+    }
+
+    /* Composer focus ring */
+    #composer-box:focus-within {
+      border-color: rgba(250, 204, 21, 0.65);
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.25), 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Markdown rendering inside assistant bubbles */
+    .ai-markdown {
+      line-height: 1.7;
+      font-size: 0.96rem;
+      color: #e4e4e7;
+      overflow-wrap: anywhere;
+    }
+    .ai-markdown > :first-child {
+      margin-top: 0;
+    }
+    .ai-markdown > :last-child {
+      margin-bottom: 0;
+    }
+    .ai-markdown p {
+      margin: 0.75rem 0;
+    }
+    .ai-markdown h1,
+    .ai-markdown h2,
+    .ai-markdown h3,
+    .ai-markdown h4 {
+      color: #fafafa;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin: 1.25rem 0 0.5rem;
+      line-height: 1.35;
+    }
+    .ai-markdown h1 { font-size: 1.35rem; }
+    .ai-markdown h2 { font-size: 1.18rem; }
+    .ai-markdown h3 { font-size: 1.05rem; }
+    .ai-markdown ul,
+    .ai-markdown ol {
+      margin: 0.65rem 0;
+      padding-left: 1.4rem;
+    }
+    .ai-markdown ul {
+      list-style-type: disc;
+    }
+    .ai-markdown ol {
+      list-style-type: decimal;
+    }
+    .ai-markdown li {
+      margin: 0.3rem 0;
+    }
+    .ai-markdown li::marker {
+      color: #a1a1aa;
+    }
+    .ai-markdown strong {
+      color: #fafafa;
+      font-weight: 600;
+    }
+    .ai-markdown a {
+      color: #facc15;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .ai-markdown a:hover {
+      color: #fde047;
+    }
+    .ai-markdown blockquote {
+      border-left: 3px solid #facc15;
+      padding: 0.25rem 0 0.25rem 1rem;
+      margin: 0.85rem 0;
+      color: #a1a1aa;
+    }
+    .ai-markdown hr {
+      border: none;
+      border-top: 1px solid #27272a;
+      margin: 1.25rem 0;
+    }
+    .ai-markdown table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9rem 0;
+      font-size: 0.88rem;
+      display: block;
+      overflow-x: auto;
+    }
+    .ai-markdown th,
+    .ai-markdown td {
+      border: 1px solid #27272a;
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+    }
+    .ai-markdown th {
+      background: #18181b;
+      color: #fafafa;
+      font-weight: 600;
+    }
+    .ai-markdown :not(pre) > code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.84em;
+      background: #1e1e22;
+      color: #fde047;
+      border: 1px solid #27272a;
+      padding: 0.12rem 0.38rem;
+      border-radius: 0.375rem;
+    }
+
+    /* Styled code block wrapper */
+    .code-block-wrapper {
+      margin: 0.95rem 0;
+      border: 1px solid #27272a;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      background: #111114;
+    }
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #18181b;
+      border-bottom: 1px solid #27272a;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.75rem;
+      color: #a1a1aa;
+    }
+    .code-block-lang {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      text-transform: lowercase;
+      letter-spacing: 0.02em;
+    }
+    .copy-code-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.55rem;
+      border-radius: 0.4rem;
+      color: #d4d4d8;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 150ms, color 150ms, border-color 150ms;
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+    .copy-code-btn:hover {
+      background: #27272a;
+      color: #ffffff;
+    }
+    .code-block-wrapper pre {
+      margin: 0;
+      padding: 0.95rem 1rem;
+      overflow-x: auto;
+      background: #111114;
+    }
+    .code-block-wrapper pre code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: #e4e4e7;
+    }
+
+    /* Streaming cursor */
+    .streaming-cursor::after {
+      content: '';
+      display: inline-block;
+      width: 0.45rem;
+      height: 1.05em;
+      margin-left: 0.2rem;
+      vertical-align: -0.18em;
+      background-color: #facc15;
+      border-radius: 2px;
+      animation: blinkCursor 0.9s steps(2, start) infinite;
+    }
+    @keyframes blinkCursor {
+      to {
+        opacity: 0;
+      }
+    }
+
+    /* Toast fade-in */
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-enter {
+      animation: toastIn 180ms ease-out forwards;
+    }
+
+    /* Subtle native select styling */
+    select option {
+      background-color: #18181b;
+      color: #f4f4f5;
+    }
+  </style>
+</head>
+<body class="h-dvh overflow-hidden bg-[#0f0f11] text-zinc-100 antialiased selection:bg-yellow-400/30 selection:text-yellow-100">
+  <div class="flex h-dvh w-full overflow-hidden">
+    <!-- Mobile Sidebar Backdrop -->
+    <div
+      id="sidebar-backdrop"
+      class="fixed inset-0 z-30 hidden bg-black/60 backdrop-blur-xs md:hidden"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Collapsible Left Sidebar -->
+    <aside
+      id="sidebar"
+      class="flex h-dvh shrink-0 flex-col border-r border-[#27272a] bg-[#17171a]"
+      aria-label="Sidebar navigation"
+    >
+      <!-- Brand Header -->
+      <div class="flex items-center justify-between px-4 pt-4 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#facc15] text-[#0f0f11] shadow-sm">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </div>
+          <span class="text-[15px] font-semibold tracking-tight text-white">ZeroKey AI</span>
+        </div>
+        <button
+          id="sidebar-close-btn"
+          type="button"
+          class="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-800 hover:text-white md:hidden"
+          aria-label="Close sidebar"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- + New Chat Button -->
+      <div class="px-3 pb-3">
+        <button
+          id="new-chat-btn"
+          type="button"
+          class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#27272a] bg-[#1e1e22] px-3.5 text-sm font-medium text-zinc-100 transition hover:border-zinc-600 hover:bg-zinc-800 active:scale-[0.99]"
+        >
+          <svg class="h-4 w-4 text-[#facc15]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>New Chat</span>
+        </button>
+      </div>
+
+      <!-- History Section Header + Cloud Sync Badge -->
+      <div class="flex items-center justify-between px-4 pt-1 pb-2">
+        <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Chats</span>
+        <span
+          id="cloud-sync-badge"
+          class="inline-flex items-center gap-1 rounded-full border border-[#27272a] bg-[#1e1e22] px-2 py-0.5 text-[10px] font-medium text-zinc-400"
+          title="Chat history storage status"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-zinc-500"></span>
+          Local
+        </span>
+      </div>
+
+      <!-- Scrollable Chat History List -->
+      <nav
+        id="chat-history-list"
+        class="flex-1 space-y-1 overflow-y-auto px-2.5 pb-3"
+        aria-label="Chat history"
+      ></nav>
+
+      <!-- Sidebar Footer -->
+      <div class="mt-auto border-t border-[#27272a] p-3 space-y-3">
+        <!-- Signed Out Auth State -->
+        <div id="auth-signed-out">
+          <button
+            id="sign-in-btn"
+            type="button"
+            class="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-3 text-sm font-semibold text-[#0f0f11] transition hover:bg-[#facc15] active:scale-[0.99]"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" x2="3" y1="12" y2="12" />
+            </svg>
+            <span>Sign in with Puter</span>
+          </button>
+        </div>
+
+        <!-- Signed In Auth State -->
+        <div id="auth-signed-in" class="hidden rounded-xl border border-[#27272a] bg-[#1e1e22] p-2.5">
+          <div class="flex items-center gap-2.5">
+            <div
+              id="auth-avatar"
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#facc15]/20 text-xs font-bold uppercase text-[#facc15]"
+            >
+              U
+            </div>
+            <div class="min-w-0 flex-1">
+              <p id="auth-username" class="truncate text-sm font-medium text-zinc-100">User</p>
+              <p class="text-[11px] text-emerald-400">Cloud KV connected</p>
+            </div>
+            <button
+              id="sign-out-btn"
+              type="button"
+              class="rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-400 transition hover:bg-zinc-700 hover:text-white"
+              title="Sign out"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+
+        <!-- Footer Info & Required Attribution Link -->
+        <div class="flex items-center justify-between gap-2 px-1 text-[11px] text-zinc-500">
+          <button
+            id="how-free-btn"
+            type="button"
+            class="transition hover:text-[#facc15] underline-offset-2 hover:underline"
+          >
+            How is this $0?
+          </button>
+          <a
+            href="https://developer.puter.com"
+            target="_blank"
+            rel="noopener"
+            class="transition hover:text-zinc-300"
+          >
+            Powered by Puter
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Canvas -->
+    <div class="relative flex min-w-0 flex-1 flex-col bg-[#0f0f11]">
+      <!-- Top Minimal Header Bar -->
+      <header class="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-[#27272a]/70 bg-[#0f0f11]/85 px-3 backdrop-blur-md md:px-5">
+        <div class="flex min-w-0 items-center gap-2">
+          <button
+            id="sidebar-toggle-btn"
+            type="button"
+            class="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-zinc-400 transition hover:bg-[#1e1e22] hover:text-white"
+            aria-label="Toggle sidebar"
+            title="Toggle sidebar"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M9 3v18" />
+            </svg>
+          </button>
+
+          <!-- Model Selector Dropdown -->
+          <div class="relative flex items-center">
+            <select
+              id="model-select"
+              aria-label="Select AI model"
+              class="min-h-[38px] max-w-[210px] cursor-pointer appearance-none rounded-xl border border-[#27272a] bg-[#17171a] py-1.5 pl-3 pr-8 text-sm font-medium text-zinc-100 outline-none transition hover:border-zinc-600 focus:border-[#facc15]/70 sm:max-w-none"
+            >
+              <option value="gpt-6-luna">GPT-6 Luna (Default)</option>
+              <option value="claude-sonnet-latest">Claude Sonnet 5.6</option>
+              <option value="claude-opus-latest">Claude Opus 5.6</option>
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite</option>
+              <option value="grok-4.5">Grok 4.5</option>
+            </select>
+            <svg
+              class="pointer-events-none absolute right-2.5 h-4 w-4 text-zinc-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Right Pill Badge -->
+        <button
+          id="zero-key-badge"
+          type="button"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#facc15]/30 bg-[#facc15]/10 px-3 py-1 text-xs font-semibold text-[#facc15] transition hover:bg-[#facc15]/20"
+          title="Learn about the $0 API Key model"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-[#facc15]"></span>
+          <span>$0 API Key</span>
+        </button>
+      </header>
+
+      <!-- Floating Toast Notifications -->
+      <div
+        id="toast-container"
+        class="pointer-events-none fixed right-4 top-16 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
+        aria-live="polite"
+      ></div>
+
+      <!-- Scrollable Chat Viewport -->
+      <main id="chat-scroll-area" class="flex-1 overflow-y-auto px-4 md:px-6">
+        <!-- Empty State (New Chat Screen) -->
+        <section
+          id="empty-state"
+          class="mx-auto flex min-h-full max-w-3xl flex-col items-center justify-center py-8"
+        >
+          <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#facc15] text-[#0f0f11] shadow-[0_0_40px_rgba(250,204,21,0.22)]">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </div>
+
+          <h1 class="text-center text-3xl font-bold tracking-tight text-white md:text-4xl">
+            ZeroKey AI
+          </h1>
+          <p class="mt-2.5 text-center text-sm font-medium text-zinc-400 md:text-base">
+            500+ AI Models &bull; $0 API Keys &bull; Zero Backend
+          </p>
+
+          <!-- 4 Clickable Starter Cards -->
+          <div class="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4">
+            <button
+              type="button"
+              class="starter-card group flex min-h-[88px] flex-col items-start justify-between rounded-2xl border border-[#27272a] bg-[#17171a] p-4 text-left transition hover:border-[#facc15]/50 hover:bg-[#1e1e22]"
+              data-mode="chat"
+              data-prompt="Explain how APIs work in 3 simple bullet points"
+            >
+              <span class="text-xs font-semibold uppercase tracking-wide text-zinc-500 group-hover:text-[#facc15]">Chat</span>
+              <span class="mt-1.5 text-sm font-medium leading-snug text-zinc-200 group-hover:text-white">
+                Explain how APIs work in 3 simple bullet points
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="starter-card group flex min-h-[88px] flex-col items-start justify-between rounded-2xl border border-[#27272a] bg-[#17171a] p-4 text-left transition hover:border-[#facc15]/50 hover:bg-[#1e1e22]"
+              data-mode="chat"
+              data-prompt="Write a sleek Tailwind CSS pricing card component"
+            >
+              <span class="text-xs font-semibold uppercase tracking-wide text-zinc-500 group-hover:text-[#facc15]">Code</span>
+              <span class="mt-1.5 text-sm font-medium leading-snug text-zinc-200 group-hover:text-white">
+                Write a sleek Tailwind CSS pricing card component
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="starter-card group flex min-h-[88px] flex-col items-start justify-between rounded-2xl border border-[#27272a] bg-[#17171a] p-4 text-left transition hover:border-[#facc15]/50 hover:bg-[#1e1e22]"
+              data-mode="image"
+              data-prompt="Futuristic developer desk setup, dark neon lighting"
+            >
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#facc15]">
+                <span>&#127912;</span>
+                <span>Image Mode</span>
+              </span>
+              <span class="mt-1.5 text-sm font-medium leading-snug text-zinc-200 group-hover:text-white">
+                Generate an image: Futuristic developer desk setup, dark neon lighting
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="starter-card group flex min-h-[88px] flex-col items-start justify-between rounded-2xl border border-[#27272a] bg-[#17171a] p-4 text-left transition hover:border-[#facc15]/50 hover:bg-[#1e1e22]"
+              data-mode="chat"
+              data-prompt="Plan a 3-day budget trip to Ella, Sri Lanka"
+            >
+              <span class="text-xs font-semibold uppercase tracking-wide text-zinc-500 group-hover:text-[#facc15]">Chat</span>
+              <span class="mt-1.5 text-sm font-medium leading-snug text-zinc-200 group-hover:text-white">
+                Plan a 3-day budget trip to Ella, Sri Lanka
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Messages Feed -->
+        <section
+          id="messages-container"
+          class="mx-auto hidden w-full max-w-3xl space-y-6 py-6 md:py-8"
+          aria-live="polite"
+        ></section>
+      </main>
+
+      <!-- Floating Bottom Composer -->
+      <div class="shrink-0 bg-gradient-to-t from-[#0f0f11] via-[#0f0f11] to-transparent px-4 pt-3 pb-4 md:px-6 md:pb-5">
+        <div class="mx-auto w-full max-w-3xl">
+          <div
+            id="composer-box"
+            class="rounded-3xl border border-[#27272a] bg-[#1e1e22] p-3 shadow-2xl transition duration-150"
+          >
+            <!-- Attachment Preview Pill -->
+            <div id="attachment-preview" class="mb-2.5 hidden px-1">
+              <div class="inline-flex max-w-full items-center gap-2 rounded-xl border border-[#27272a] bg-[#17171a] p-1.5 pr-2.5">
+                <img
+                  id="attachment-thumb"
+                  src=""
+                  alt="Attached preview"
+                  class="h-9 w-9 rounded-lg object-cover border border-[#27272a]"
+                />
+                <span id="attachment-name" class="max-w-[180px] truncate text-xs font-medium text-zinc-200"></span>
+                <button
+                  id="remove-attachment-btn"
+                  type="button"
+                  class="ml-1 flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition hover:bg-zinc-700 hover:text-white"
+                  aria-label="Remove attachment"
+                  title="Remove attachment"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Inline Image Mode Options Bar -->
+            <div
+              id="image-mode-bar"
+              class="mb-2.5 hidden flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#facc15]/25 bg-[#facc15]/[0.06] px-3 py-2"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-[#facc15]">Image Model</span>
+                <select
+                  id="image-model-select"
+                  aria-label="Select image generation model"
+                  class="min-h-[32px] cursor-pointer rounded-lg border border-[#27272a] bg-[#17171a] px-2.5 py-1 text-xs font-medium text-zinc-100 outline-none focus:border-[#facc15]/70"
+                >
+                  <option value="gpt-image-2.6-flare">GPT Image 2.6</option>
+                  <option value="gemini-nano-banana-3">Nano Banana 3</option>
+                  <option value="gemini-3.1-flash-image">Gemini 3.1 Flash Image</option>
+                  <option value="grok-imagine-image">Grok Imagine</option>
+                </select>
+              </div>
+
+              <label
+                for="image-test-mode"
+                class="inline-flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-zinc-300 transition hover:bg-white/5"
+                title="Generate a sample image without spending credits"
+              >
+                <input
+                  id="image-test-mode"
+                  type="checkbox"
+                  class="h-3.5 w-3.5 rounded border-zinc-600 bg-[#17171a] accent-[#facc15]"
+                />
+                <span>Test Mode</span>
+              </label>
+            </div>
+
+            <!-- Auto-expanding Prompt Textarea -->
+            <textarea
+              id="prompt-input"
+              rows="1"
+              placeholder="Message ZeroKey AI... (Shift+Enter for new line)"
+              class="max-h-48 w-full resize-none bg-transparent px-2 py-1.5 text-[15px] leading-relaxed text-zinc-100 placeholder-zinc-500 outline-none"
+            ></textarea>
+
+            <!-- Composer Action Toolbar -->
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <input id="image-file-input" type="file" accept="image/*" class="hidden" />
+
+                <!-- Attach Image Button (Vision/OCR) -->
+                <button
+                  id="attach-btn"
+                  type="button"
+                  class="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full border border-transparent text-zinc-400 transition hover:border-[#27272a] hover:bg-zinc-800 hover:text-zinc-100"
+                  title="Attach image for Vision / OCR"
+                  aria-label="Attach image"
+                >
+                  <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                  </svg>
+                </button>
+
+                <!-- Create Image Toggle Pill -->
+                <button
+                  id="image-mode-btn"
+                  type="button"
+                  aria-pressed="false"
+                  class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#27272a] bg-[#17171a] px-3.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:text-white"
+                >
+                  <span aria-hidden="true">&#127912;</span>
+                  <span>Create Image</span>
+                </button>
+              </div>
+
+              <!-- Primary Send / Stop Button -->
+              <button
+                id="send-btn"
+                type="button"
+                class="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-full bg-[#facc15] text-[#0f0f11] shadow-sm transition hover:bg-[#fde047] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
+                aria-label="Send message"
+                title="Send message"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m5 12 7-7 7 7" />
+                  <path d="M12 19V5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p class="mt-2 text-center text-[11px] text-zinc-500">
+            AI responses may be inaccurate. Runs 100% client-side with zero API keys via Puter.js v2.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- "How is this $0?" Explainer Modal -->
+  <div
+    id="how-free-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="how-free-title"
+  >
+    <div class="w-full max-w-md rounded-2xl border border-[#27272a] bg-[#17171a] p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-[#facc15]/30 bg-[#facc15]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#facc15]">
+            User-Pays Model
+          </span>
+          <h2 id="how-free-title" class="mt-2 text-lg font-semibold text-white">
+            How is this $0 API Key?
+          </h2>
+        </div>
+        <button
+          id="close-modal-btn"
+          type="button"
+          class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-800 hover:text-white"
+          aria-label="Close modal"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-3 text-sm leading-relaxed text-zinc-300">
+        <p>
+          Traditional AI apps require you to manage a backend server, secure secret API keys, and pay every user's bill yourself.
+        </p>
+        <p>
+          <strong class="text-white">ZeroKey AI</strong> uses <strong class="text-[#facc15]">Puter.js v2</strong> and its <em>User-Pays</em> model: each visitor authenticates with their own free Puter account and covers their own AI usage and cloud key-value storage directly.
+        </p>
+        <ul class="list-disc space-y-1.5 pl-5 text-zinc-400">
+          <li>Zero backend servers to host or maintain</li>
+          <li>Zero OpenAI, Anthropic, or Gemini API keys needed</li>
+          <li>Your developer bill stays <strong class="text-zinc-200">$0</strong> as traffic scales</li>
+        </ul>
+      </div>
+
+      <div class="mt-6 flex items-center justify-between gap-3">
+        <a
+          href="https://developer.puter.com"
+          target="_blank"
+          rel="noopener"
+          class="text-xs font-medium text-[#facc15] hover:underline"
+        >
+          Read Puter Developer Docs &rarr;
+        </a>
+        <button
+          id="modal-ok-btn"
+          type="button"
+          class="min-h-[40px] rounded-xl bg-[#facc15] px-4 text-sm font-semibold text-[#0f0f11] transition hover:bg-[#fde047]"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
