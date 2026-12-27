@@ -6,11 +6,9 @@
 
 A sleek, modern, dark-mode AI workspace powered 100% by **Puter.js v2** — zero backend, zero build tools, and zero API keys required.
 
-![Zero Backend](https://img.shields.io/badge/Backend-Zero-18181b?style=flat-square)
-![Puter.js v2](https://img.shields.io/badge/Powered%20by-Puter.js%20v2-facc15?style=flat-square&labelColor=18181b)
-![API Keys](https://img.shields.io/badge/API%20Keys-%240-22c55e?style=flat-square&labelColor=18181b)
-![Stack](https://img.shields.io/badge/Stack-HTML5%20%7C%20Tailwind%20%7C%20Vanilla%20JS-38bdf8?style=flat-square&labelColor=18181b)
-![License: MIT](https://img.shields.io/badge/License-MIT-a1a1aa?style=flat-square&labelColor=18181b)
+`Zero Backend` • `Puter.js v2` • `$0 API Keys` • `HTML5 / Tailwind / Vanilla JS` • `MIT License`
+
+[Live App](https://lasantha746.github.io/zerokey-ai/) • [Simple Demo](https://lasantha746.github.io/zerokey-ai/demo.html) • [Puter Docs](https://docs.puter.com)
 
 </div>
 
@@ -147,7 +145,7 @@ Because ZeroKey AI has **zero backend and zero build steps**, you can deploy it 
 
 ## Official Puter.js Resources
 
-- **LLM-Friendly Docs Index:** [https://docs.puter.com/llms.txt](https://docs.puter.com/llms.txt)
+- **Puter.js Documentation:** [https://docs.puter.com](https://docs.puter.com)
 - **Developer Portal:** [https://developer.puter.com](https://developer.puter.com)
 - **Powered by Puter:** Featured in the sidebar footer of `index.html`.
 
